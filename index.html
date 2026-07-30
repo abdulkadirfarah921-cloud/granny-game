@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRANNY WEB - DARK HOUSE V3.0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Share+Tech+Mono&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{overflow:hidden;background:#000;cursor:none;font-family:'Share Tech Mono',monospace;color:#ccc;}
+  canvas{display:block;}
+  #startScreen{position:fixed;inset:0;background:#000;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:default;}
+  #startScreen h1{font-family:'Creepster',cursive;font-size:4rem;color:#8b0000;text-shadow:0 0 30px #ff0000,0 0 60px #8b0000;letter-spacing:4px;margin-bottom:10px;animation:flicker 3s infinite;}
+  #startScreen h2{font-family:'Creepster',cursive;font-size:1.5rem;color:#555;margin-bottom:40px;letter-spacing:8px;}
+  @keyframes flicker{0%,100%{opacity:1;}50%{opacity:0.85;}52%{opacity:0.4;}54%{opacity:0.9;}80%{opacity:1;}82%{opacity:0.5;}84%{opacity:1;}}
+  #startBtn{background:none;border:2px solid #8b0000;color:#8b0000;padding:15px 50px;font-family:'Creepster',cursive;font-size:1.5rem;cursor:pointer;transition:all 0.3s;letter-spacing:3px;}
+  #startBtn:hover{background:#8b0000;color:#000;box-shadow:0 0 30px #8b0000;}
+  .controls-info{margin-top:30px;color:#444;font-size:0.75rem;text-align:center;line-height:2;}
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none;}
+  #crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4px;height:4px;background:#fff;border-radius:50%;box-shadow:0 0 6px #fff;}
+  #staminaBar{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);width:200px;height:4px;background:#222;border-radius:2px;}
+  #staminaFill{width:100%;height:100%;background:linear-gradient(90deg,#8b0000,#ff4444);border-radius:2px;transition:width 0.2s;}
+  #batteryBar{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);width:200px;height:4px;background:#222;border-radius:2px;}
+  #batteryFill{width:100%;height:100%;background:linear-gradient(90deg,#ffaa00,#ffff00);border-radius:2px;transition:width 0.2s;}
+  #dayCounter{position:absolute;top:20px;right:20px;font-family:'Creepster',cursive;font-size:1.2rem;color:#8b0000;text-shadow:0 0 10px #8b0000;}
+  #fearOverlay{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(139,0,0,0.4));pointer-events:none;opacity:0;transition:opacity 0.5s;}
+  #vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(0,0,0,0.8));pointer-events:none;}
+  #interactPrompt{position:absolute;bottom:140px;left:50%;transform:translateX(-50%);font-size:0.9rem;color:#ffaa00;text-shadow:0 0 10px #ffaa00;opacity:0;transition:opacity 0.3s;}
+  #inventoryPanel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(10,0,0,0.95);border:1px solid #8b0000;padding:20px;z-index:50;display:none;pointer-events:auto;min-width:400px;}
+  #inventoryPanel h3{font-family:'Creepster',cursive;color:#8b0000;margin-bottom:15px;text-align:center;font-size:1.3rem;}
+  .inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .inv-slot{width:80px;height:80px;background:rgba(50,10,10,0.6);border:1px solid #333;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:0.6rem;color:#888;cursor:pointer;transition:all 0.2s;}
+  .inv-slot:hover{border-color:#8b0000;background:rgba(80,10,10,0.4);}
+  .inv-slot .item-icon{font-size:1.5rem;margin-bottom:4px;}
+  .inv-slot .item-name{font-size:0.55rem;text-align:center;}
+  #craftPanel{margin-top:15px;padding-top:15px;border-top:1px solid #333;}
+  #craftBtn{background:#8b0000;border:none;color:#fff;padding:8px 20px;font-family:'Creepster',cursive;cursor:pointer;font-size:0.9rem;margin-top:8px;}
+  #craftBtn:hover{background:#aa0000;}
+  #messageBox{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#ff4444;font-size:1.1rem;text-shadow:0 0 20px #ff0000;opacity:0;transition:opacity 0.5s;pointer-events:none;font-family:'Creepster',cursive;}
+  #gameOver{position:fixed;inset:0;background:#000;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;}
+  #gameOver h1{font-family:'Creepster',cursive;font-size:4rem;color:#8b0000;text-shadow:0 0 40px #ff0000;}
+  #gameOver p{color:#666;margin:20px 0 30px;font-size:1rem;}
+  #retryBtn{background:none;border:2px solid #8b0000;color:#8b0000;padding:12px 40px;font-family:'Creepster',cursive;font-size:1.2rem;cursor:pointer;}
+  #retryBtn:hover{background:#8b0000;color:#000;}
+  #winScreen{position:fixed;inset:0;background:#000;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;}
+  #winScreen h1{font-family:'Creepster',cursive;font-size:3rem;color:#00aa00;text-shadow:0 0 40px #00ff00;}
+  #winScreen p{color:#666;margin:20px 0;}
+  #grannyWarning{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Creepster',cursive;font-size:3rem;color:#8b0000;text-shadow:0 0 40px #ff0000;opacity:0;pointer-events:none;transition:opacity 0.3s;}
+  #heartbeat{position:absolute;inset:0;pointer-events:none;opacity:0;}
+  #flashlightEffect{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 5%,rgba(0,0,0,0.3) 30%,rgba(0,0,0,0.85) 60%);opacity:0;transition:opacity 0.3s;}
+  #noiseOverlay{position:absolute;inset:0;pointer-events:none;opacity:0.03;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:overlay;}
+  #jumpScare{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:#000;}
+  #jumpScare .face{font-size:15rem;color:#8b0000;text-shadow:0 0 80px #ff0000;animation:scarePulse 0.1s infinite;}
+  @keyframes scarePulse{0%{transform:scale(1) rotate(0deg);}25%{transform:scale(1.05) rotate(-2deg);}50%{transform:scale(0.95) rotate(2deg);}75%{transform:scale(1.02) rotate(-1deg);}100%{transform:scale(1) rotate(0deg);}}
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+  <h1>GRANNY WEB</h1>
+  <h2>DARK HOUSE V3.0</h2>
+  <button id="startBtn">ENTER THE HOUSE</button>
+  <div class="controls-info">
+    WASD = Move | Shift = Sprint | Ctrl = Crouch | E = Interact<br>
+    F = Flashlight | R = Reload Battery | Q = Use Item | Tab = Inventory<br>
+    Space = Jump | V = Toggle Walk Sound
+  </div>
+</div>
+
+<div id="hud">
+  <div id="crosshair"></div>
+  <div id="vignette"></div>
+  <div id="fearOverlay"></div>
+  <div id="flashlightEffect"></div>
+  <div id="noiseOverlay"></div>
+  <div id="staminaBar"><div id="staminaFill"></div></div>
+  <div id="batteryBar"><div id="batteryFill"></div></div>
+  <div id="dayCounter">DAY 1 / 4</div>
+  <div id="interactPrompt"></div>
+  <div id="messageBox"></div>
+  <div id="grannyWarning"></div>
+  <svg id="heartbeat" viewBox="0 0 200 50"><polyline fill="none" stroke="#8b0000" stroke-width="1.5" points="0,25 40,25 50,25 55,5 60,45 65,15 70,35 75,25 200,25"/></svg>
+</div>
+
+<div id="inventoryPanel">
+  <h3>INVENTORY</h3>
+  <div class="inv-grid" id="invGrid"></div>
+  <div id="craftPanel">
+    <p style="color:#666;font-size:0.7rem;">Crafting: Wood + Nail = Barricade | Gasoline + Lighter = Molotov</p>
+    <button id="craftBtn">CRAFT</button>
+  </div>
+</div>
+
+<div id="gameOver">
+  <h1>GRANNY CAUGHT YOU</h1>
+  <p>You will never escape this house...</p>
+  <button id="retryBtn">TRY AGAIN</button>
+</div>
+
+<div id="winScreen">
+  <h1>YOU ESCAPED!</h1>
+  <p id="winMsg"></p>
+  <button id="retryBtn2" style="background:none;border:2px solid #00aa00;color:#00aa00;padding:12px 40px;font-family:'Creepster',cursive;font-size:1.2rem;cursor:pointer;">PLAY AGAIN</button>
+</div>
+
+<div id="jumpScare"><div classface">&#x1F47B;</div></div>
+
+<script type="importmap">
+{
+  "imports":{
+    "three":"https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ========== ثوابت اللعبة ==========
+const FLOOR_HEIGHT = 4;
+const WALL_THICK = 0.25;
+const PLAYER_HEIGHT = 1.7;
+const CROUCH_HEIGHT = 1.0;
+const PLAYER_RADIUS = 0.35;
+const SPRINT_SPEED = 6;
+const WALK_SPEED = 3;
+const CROUCH_SPEED = 1.5;
+const GRAVITY = -20;
+const JUMP_FORCE = 8;
+const FLASHLIGHT_RANGE = 20;
+const FLASHLIGHT_ANGLE = 0.4;
+const GRANNY_PATROL_SPEED = 1.5;
+const GRANNY_CHASE_SPEED = 4;
+const GRANNY_HEAR_RANGE = 15;
+const GRANNY_SEE_RANGE = 12;
+const GRANNY_CATCH_DIST = 1.5;
+const DAY_DURATION = 180; // ثواني لكل يوم
+
+// ========== تعريف الأدوات ==========
+const ITEMS_DEF = {
+  key_door:   {name:'مفتاح الباب',icon:'🔑',desc:'يفتح قفل الباب الرئيسي'},
+  key_basement:{name:'مفتاح القبو',icon:'🗝️',desc:'يفتح باب القبو'},
+  key_attic:  {name:'مفتاح العلية',icon:'🗝️',desc:'يفتح باب العلية'},
+  key_car:    {name:'مفتاح السيارة',icon:'🚗',desc:'يفتح سيارة الهروب'},
+  hammer:     {name:'مطرقة',icon:'🔨',desc:'سلاح قريب المدى'},
+  beartrap:   {name:'مصيدة دب',icon:'🪤',desc:'ضعها لتعيق جراني'},
+  scissors:   {name:'مقص',icon:'✂️',desc:'يقطع الأشياء'},
+  tranquillizer:{name:'بندقية مخدرة',icon:'🔫',desc:'طلقتان فقط'},
+  lighter:    {name:'ولاعة',icon:'🔥',desc:'تضيء قليلاً'},
+  battery:    {name:'بطارية',icon:'🔋',desc:'للكشاف'},
+  book:       {name:'كتاب',icon:'📖',desc:'يشتت جراني'},
+  alarm:      {name:'جهاز انذار',icon:'🔔',desc:'يصرف جراني'},
+  gear:       {name:'تروس',icon:'⚙️',desc:'قطعة للسيارة'},
+  car_battery:{name:'بطارية سيارة',icon:'🔋',desc:'قطعة للسيارة'},
+  gasoline:   {name:'بنزين',icon:'⛽',desc:'قطعة للسيارة'},
+  handle:     {name:'مقبض',icon:'🔩',desc:'قطعة للسيارة'},
+  wood:       {name:'لوح خشب',icon:'🪵',desc:'للتصنيع'},
+  nail:       {name:'مسامير',icon:'📌',desc:'للتصنيع'},
+  key_piece1: {name:'قطعة مفتاح 1',icon:'🧩',desc:'للباب السري'},
+  key_piece2: {name:'قطعة مفتاح 2',icon:'🧩',desc:'للباب السري'},
+  key_piece3: {name:'قطعة مفتاح 3',icon:'🧩',desc:'للباب السري'},
+  barricade:  {name:'سدادة',icon:'🚪',desc:'تسد الباب مؤقتاً'},
+  molotov:    {name:'مولوتوف',icon:'🍸',desc:'يبعد جراني 5 ثواني'},
+};
+
+// ========== متغيرات اللعبة العامة ==========
+let scene, camera, renderer, clock;
+let player, granny;
+let walls = [];
+let interactables = [];
+let items3D = [];
+let audioCtx;
+let gameRunning = false;
+let day = 1;
+let dayTimer = 0;
+let keys = {};
+let mouseX = 0, mouseY = 0;
+let isLocked = false;
+let inventoryOpen = false;
+let inventory = [];
+const MAX_INV = 8;
+let heldItem = null;
+let flashlight, flashlightOn = true;
+let batteryLife = 100;
+let stamina = 100;
+let fearLevel = 0;
+let walkSoundOn = true;
+let playerVelY = 0;
+let isGrounded = true;
+let isCrouching = false;
+let isSprinting = false;
+let generatorOn = false;
+let generatorTimer = 0;
+let doorLocks = 5; // أقفال الباب الرئيسي
+let grannyStunned = 0;
+let grannyAngry = false;
+let grannyState = 'patrol';
+let grannyPatrolIndex = 0;
+let grannyAlertPos = null;
+let grannySearchTimer = 0;
+let hallucinationTimer = 0;
+let jumpScareActive = false;
+let autoSaveTimer = 0;
+let messageTimer = 0;
+let mirrors = [];
+let traps = [];
+let tranquillizerAmmo = 2;
+let escaped = false;
+let dead = false;
+
+// ========== نظام الصوت ==========
+class SoundSystem {
+  constructor(){
+    this.ctx = null;
+    this.master = null;
+  }
+  init(){
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.5;
+    this.master.connect(this.ctx.destination);
+  }
+  playTone(freq, dur, type='sine', vol=0.3, pan=0){
+    if(!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const panner = this.ctx.createStereoPanner();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+    panner.pan.value = pan;
+    osc.connect(gain);
+    gain.connect(panner);
+    panner.connect(this.master);
+    osc.start();
+    osc.stop(this.ctx.currentTime + dur);
+  }
+  playNoise(dur, vol=0.1){
+    if(!this.ctx) return;
+    const bufSize = this.ctx.sampleRate * dur;
+    const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i=0;i<bufSize;i++) data[i]=(Math.random()*2-1);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 800;
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    src.start();
+  }
+  footstep(){
+    this.playNoise(0.08, 0.15);
+    this.playTone(80 + Math.random()*40, 0.08, 'sine', 0.05);
+  }
+  heartbeat(rate=1){
+    this.playTone(40, 0.15, 'sine', 0.3);
+    setTimeout(()=>this.playTone(50, 0.1, 'sine', 0.2), 150/rate);
+  }
+  doorCreak(){
+    this.playTone(200, 0.5, 'sawtooth', 0.08);
+    this.playTone(350, 0.3, 'sawtooth', 0.05);
+  }
+  itemPickup(){
+    this.playTone(600, 0.1, 'sine', 0.2);
+    setTimeout(()=>this.playTone(800, 0.1, 'sine', 0.15), 100);
+  }
+  grannyGrowl(){
+    this.playTone(60, 1.5, 'sawtooth', 0.15);
+    this.playTone(80, 1.0, 'square', 0.08);
+    this.playNoise(1.0, 0.06);
+  }
+  scarySting(){
+    this.playTone(100, 0.5, 'sawtooth', 0.4);
+    this.playTone(1500, 0.3, 'square', 0.3);
+    this.playNoise(0.5, 0.2);
+  }
+  generatorStart(){
+    this.playTone(100, 0.3, 'square', 0.1);
+    this.playTone(120, 0.5, 'square', 0.08);
+    this.playTone(80, 1.0, 'sawtooth', 0.05);
+  }
+  ambientHum(){
+    this.playTone(45, 4, 'sine', 0.03);
+    this.playTone(47, 4, 'sine', 0.02);
+  }
+  windowBreak(){
+    this.playNoise(0.3, 0.3);
+    this.playTone(2000, 0.1, 'square', 0.15);
+  }
+}
+const sound = new SoundSystem();
+
+// ========== إعداد المشهد ==========
+function initScene(){
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x000000);
+  scene.fog = new THREE.FogExp2(0x000000, 0.06);
+
+  camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(0, PLAYER_HEIGHT, 0);
+
+  renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.5;
+  document.body.appendChild(renderer.domElement);
+
+  // إضاءة خافتة جداً
+  const ambient = new THREE.AmbientLight(0x111111, 0.1);
+  scene.add(ambient);
+
+  // كشاف اللاعب
+  flashlight = new THREE.SpotLight(0xffe8c0, 2, FLASHLIGHT_RANGE, FLASHLIGHT_ANGLE, 0.5, 1.5);
+  flashlight.castShadow = true;
+  flashlight.shadow.mapSize.set(1024, 1024);
+  camera.add(flashlight);
+  camera.add(flashlight.target);
+  flashlight.target.position.set(0, 0, -1);
+  scene.add(camera);
+
+  clock = new THREE.Clock();
+}
+
+// ========== بناء المنزل ==========
+// المواد
+const wallMat = new THREE.MeshStandardMaterial({color:0x1a1a1a, roughness:0.9, metalness:0.1});
+const floorMat = new THREE.MeshStandardMaterial({color:0x0d0d0d, roughness:0.95});
+const ceilMat = new THREE.MeshStandardMaterial({color:0x0a0a0a, roughness:0.9});
+const doorMat = new THREE.MeshStandardMaterial({color:0x2a1a0a, roughness:0.8});
+const woodMat = new THREE.MeshStandardMaterial({color:0x3a2a1a, roughness:0.85});
+const metalMat = new THREE.MeshStandardMaterial({color:0x444444, roughness:0.5, metalness:0.8});
+const bloodMat = new THREE.MeshStandardMaterial({color:0x4a0000, roughness:0.7});
+const redMat = new THREE.MeshStandardMaterial({color:0x8b0000, roughness:0.6, emissive:0x330000});
+const glassMat = new THREE.MeshStandardMaterial({color:0x223344, roughness:0.1, metalness:0.3, transparent:true, opacity:0.3});
+
+function addWall(x, z, w, d, y, h, mat){
+  const geo = new THREE.BoxGeometry(Math.max(0.01,w), Math.max(0.01,h), Math.max(0.01,d));
+  const mesh = new THREE.Mesh(geo, mat||wallMat);
+  mesh.position.set(x, y+h/2, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  walls.push({
+    minX: x - w/2, maxX: x + w/2,
+    minZ: z - d/2, maxZ: z + d/2,
+    minY: y, maxY: y+h
+  });
+  return mesh;
+}
+
+function addFloor(x, z, w, d, y, mat){
+  const geo = new THREE.BoxGeometry(Math.max(0.01,w), 0.1, Math.max(0.01,d));
+  const mesh = new THREE.Mesh(geo, mat||floorMat);
+  mesh.position.set(x, y-0.05, z);
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+
+function addCeiling(x, z, w, d, y, mat){
+  const geo = new THREE.BoxGeometry(Math.max(0.01,w), 0.1, Math.max(0.01,d));
+  const mesh = new THREE.Mesh(geo, mat||ceilMat);
+  mesh.position.set(x, y+FLOOR_HEIGHT-0.05, z);
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+
+// تعريف غرف المنزل
+const houseRooms = [];
+
+function createRoom(name, x, z, w, d, floorY, features){
+  // أرضية
+  addFloor(x, z, w, d, floorY);
+  // سقف
+  addCeiling(x, z, w, d, floorY);
+
+  const room = {name, x, z, w, d, floorY, features, items:[]};
+  houseRooms.push(room);
+
+  // إضافة محتويات الغرفة
+  if(features){
+    if(features.tv) createTV(x-1, floorY, z);
+    if(features.rocker) createRocker(x+1, floorY, z);
+    if(features.fridge) createFridge(x+w/2-1, floorY, z);
+    if(features.stove) createStove(x-w/2+1, floorY, z);
+    if(features.bathtub) createBathtub(x, floorY, z+d/2-1.5);
+    if(features.mirror) createMirror(x, floorY+1.5, z-d/2+0.2);
+    if(features.bed) createBed(x-1, floorY, z);
+    if(features.wardrobe) createWardrobe(x+w/2-1, floorY, z);
+    if(features.smallBed) createSmallBed(x+1, floorY, z);
+    if(features.doll) createDoll(x, floorY, z+1);
+    if(features.chest) createChest(x, floorY, z);
+    if(features.brokenWindow) createBrokenWindow(x, floorY+2, z-d/2+0.2);
+    if(features.cage) createCage(x-2, floorY, z);
+    if(features.generator) createGenerator(x+2, floorY, z);
+    if(features.torture) createTortureDevices(x, floorY, z);
+    if(features.frontDoor) createFrontDoor(x, floorY, z-d/2+0.15);
+    if(features.stairsUp) createStairs(x+w/2-1.5, floorY, z+d/2-1.5, 1);
+    if(features.stairsDown) createStairs(x+w/2-1.5, floorY, z+d/2-1.5, -1);
+    if(features.lockedDrawer) createLockedDrawer(x-w/2+1, floorY, z);
+    if(features.secretDoor) createSecretDoor(x, floorY, z+d/2-0.2);
+  }
+
+  return room;
+}
+
+function createTV(x, y, z){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.2,0.8,0.3), new THREE.MeshStandardMaterial({color:0x111111}));
+  body.position.set(x, y+0.8, z);
+  g.add(body);
+  // شاشة مضيئة بشكل خافت
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.0,0.6), new THREE.MeshStandardMaterial({color:0x112211, emissive:0x050f05, emissiveIntensity:0.5}));
+  screen.position.set(x, y+0.8, z-0.16);
+  g.add(screen);
+  const tvLight = new THREE.PointLight(0x113311, 0.3, 5);
+  tvLight.position.set(x, y+0.8, z-0.5);
+  g.add(tvLight);
+  scene.add(g);
+  interactables.push({type:'tv', pos:new THREE.Vector3(x,y+0.8,z), dist:2, msg:'تلفزيون شغال... برامج غريبة'});
+}
+
+function createRocker(x, y, z){
+  const g = new THREE.Group();
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.1,0.8), woodMat);
+  seat.position.set(x, y+0.5, z);
+  g.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.8,0.1), woodMat);
+  back.position.set(x, y+0.9, z+0.35);
+  g.add(back);
+  // أرجل
+  for(let dx of [-0.3,0.3]){
+    for(let dz of [-0.3,0.3]){
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05,0.5,0.05), woodMat);
+      leg.position.set(x+dx, y+0.25, z+dz);
+      g.add(leg);
+    }
+  }
+  scene.add(g);
+  // الكرسي يهتز
+  interactables.push({type:'rocker', pos:new THREE.Vector3(x,y+0.5,z), dist:2, msg:'كرسي هزاز... يتحرك وحده!', obj:seat});
+}
+
+function createFridge(x, y, z){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.8,1.8,0.7), new THREE.MeshStandardMaterial({color:0x666666, metalness:0.6}));
+  body.position.set(x, y+0.9, z);
+  g.add(body);
+  // يد مقطوعة بالداخل
+  scene.add(g);
+  interactables.push({type:'fridge', pos:new THREE.Vector3(x,y+0.9,z), dist:2, msg:'يـد مقطـوعة بالثلاجة!!', item:'key_basement', itemProb:0.5});
+}
+
+function createStove(x, y, z){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.9,0.7), metalMat);
+  body.position.set(x, y+0.45, z);
+  g.add(body);
+  // لهب خافت
+  const flame = new THREE.PointLight(0xff4400, 0.4, 3);
+  flame.position.set(x, y+0.95, z);
+  g.add(flame);
+  scene.add(g);
+  interactables.push({type:'stove', pos:new THREE.Vector3(x,y+0.45,z), dist:2, msg:'الغاز شغال... رائحة غريبة'});
+}
+
+function createBathtub(x, y, z){
+  const g = new THREE.Group();
+  const tub = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.6,0.8), new THREE.MeshStandardMaterial({color:0xdddddd, roughness:0.3}));
+  tub.position.set(x, y+0.3, z);
+  g.add(tub);
+  // دم
+  const blood = new THREE.Mesh(new THREE.BoxGeometry(1.6,0.05,0.6), bloodMat);
+  blood.position.set(x, y+0.55, z);
+  g.add(blood);
+  scene.add(g);
+  interactables.push({type:'bathtub', pos:new THREE.Vector3(x,y+0.3,z), dist:2, msg:'مغطس مليان دم...'});
+}
+
+function createMirror(x, y, z){
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.0,1.5,0.05), woodMat);
+  frame.position.set(x, y, z);
+  scene.add(frame);
+  const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.8,1.2), new THREE.MeshStandardMaterial({color:0x334455, metalness:0.9, roughness:0.1}));
+  mirror.position.set(x, y, z-0.03);
+  scene.add(mirror);
+  mirrors.push({pos:new THREE.Vector3(x,y,z), obj:mirror});
+  interactables.push({type:'mirror', pos:new THREE.Vector3(x,y,z), dist:2, msg:'لا تنظر في المرآة...'});
+}
+
+function createBed(x, y, z){
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.4,2.0), woodMat);
+  frame.position.set(x, y+0.3, z);
+  g.add(frame);
+  const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.6,0.2,1.8), new THREE.MeshStandardMaterial({color:0x443322}));
+  mattress.position.set(x, y+0.6, z);
+  g.add(mattress);
+  const headboard = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.8,0.1), woodMat);
+  headboard.position.set(x, y+0.7, z+0.95);
+  g.add(headboard);
+  scene.add(g);
+  interactables.push({type:'bed', pos:new THREE.Vector3(x,y+0.5,z), dist:2, msg:'تحت المخدة شيء...', item:'key_door', itemProb:0.7});
+}
+
+function createWardrobe(x, y, z){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.2,2.0,0.8), woodMat);
+  body.position.set(x, y+1.0, z);
+  g.add(body);
+  scene.add(g);
+  interactables.push({type:'wardrobe', pos:new THREE.Vector3(x,y+1.0,z), dist:2, msg:'مكان للاختباء!', canHide:true});
+}
+
+function createSmallBed(x, y, z){
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.0,0.3,1.5), woodMat);
+  frame.position.set(x, y+0.2, z);
+  g.add(frame);
+  const mattress = new THREE.Mesh(new THREE.BoxGeometry(0.9,0.15,1.4), new THREE.MeshStandardMaterial({color:0x554433}));
+  mattress.position.set(x, y+0.4, z);
+  g.add(mattress);
+  scene.add(g);
+  interactables.push({type:'smallBed', pos:new THREE.Vector3(x,y+0.3,z), dist:2, msg:'سرير طفل صغير...'});
+}
+
+function createDoll(x, y, z){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.12,0.3,8), new THREE.MeshStandardMaterial({color:0x886644}));
+  body.position.set(x, y+0.2, z);
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.1,8,8), new THREE.MeshStandardMaterial({color:0xddccaa}));
+  head.position.set(x, y+0.4, z);
+  g.add(head);
+  // عيون حمراء
+  const eye1 = new THREE.Mesh(new THREE.SphereGeometry(0.02,6,6), redMat);
+  eye1.position.set(x-0.04, y+0.42, z-0.08);
+  g.add(eye1);
+  const eye2 = new THREE.Mesh(new THREE.SphereGeometry(0.02,6,6), redMat);
+  eye2.position.set(x+0.04, y+0.42, z-0.08);
+  g.add(eye2);
+  scene.add(g);
+  interactables.push({type:'doll', pos:new THREE.Vector3(x,y+0.2,z), dist:2, msg:'دمية... عيونها تتحرك!', obj:g});
+}
+
+function createChest(x, y, z){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.0,0.6,0.7), woodMat);
+  body.position.set(x, y+0.3, z);
+  g.add(body);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.0,0.1,0.7), woodMat);
+  lid.position.set(x, y+0.65, z);
+  g.add(lid);
+  scene.add(g);
+  interactables.push({type:'chest', pos:new THREE.Vector3(x,y+0.3,z), dist:2, msg:'صندوق مقفول... يحتاج مفتاح العلية', needsKey:'key_attic', item:'key_car'});
+}
+
+function createBrokenWindow(x, y, z){
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,0.1), woodMat);
+  frame.position.set(x, y, z);
+  scene.add(frame);
+  // زجاج مكسور
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2), glassMat);
+  glass.position.set(x, y, z-0.05);
+  scene.add(glass);
+  // ضوء قمر خافت
+  const moonLight = new THREE.PointLight(0x4466aa, 0.3, 5);
+  moonLight.position.set(x, y, z-1);
+  scene.add(moonLight);
+  interactables.push({type:'brokenWindow', pos:new THREE.Vector3(x,y,z), dist:2, msg:'شباك مكسور! ممكن تهرب من هنا!', isEscape:'window'});
+}
+
+function createCage(x, y, z){
+  const g = new THREE.Group();
+  // أعمدة القفص
+  for(let i=0;i<8;i++){
+    const angle = (i/8)*Math.PI*2;
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,2,4), metalMat);
+    bar.position.set(x+Math.cos(angle)*1, y+1, z+Math.sin(angle)*1);
+    g.add(bar);
+  }
+  scene.add(g);
+  interactables.push({type:'cage', pos:new THREE.Vector3(x,y+1,z), dist:2, msg:'قفص حديد... آثار دماء'});
+}
+
+function createGenerator(x, y, z){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.2,1.0,0.8), metalMat);
+  body.position.set(x, y+0.5, z);
+  g.add(body);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.6,8), metalMat);
+  pipe.position.set(x+0.5, y+1.0, z);
+  g.add(pipe);
+  scene.add(g);
+  interactables.push({type:'generator', pos:new THREE.Vector3(x,y+0.5,z), dist:2, msg:'مولد كهرباء... اضغط E لتشغيله', canActivate:true});
+}
+
+function createTortureDevices(x, y, z){
+  // طاولة تعذيب
+  const table = new THREE.Mesh(new THREE.BoxGeometry(2.0,0.8,0.8), new THREE.MeshStandardMaterial({color:0x333333}));
+  table.position.set(x, y+0.4, z);
+  scene.add(table);
+  // بقع دم
+  const blood = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.05,0.5), bloodMat);
+  blood.position.set(x, y+0.82, z);
+  scene.add(blood);
+  interactables.push({type:'torture', pos:new THREE.Vector3(x,y+0.4,z), dist:2, msg:'غرفة التعذيب... لا تفكر بالأمر'});
+}
+
+function createFrontDoor(x, y, z){
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.5,2.5,0.15), doorMat);
+  door.position.set(x, y+1.25, z);
+  scene.add(door);
+  // أقفال
+  for(let i=0;i<5;i++){
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,0.05), metalMat);
+    lock.position.set(x+0.5, y+1.0+i*0.3, z-0.1);
+    scene.add(lock);
+  }
+  interactables.push({type:'frontDoor', pos:new THREE.Vector3(x,y+1.25,z), dist:2, msg:`الباب الرئيسي - ${doorLocks} أقفال متبقية`, isEscape:'door'});
+}
+
+function createStairs(x, y, z, dir){
+  const g = new THREE.Group();
+  const steps = 12;
+  for(let i=0;i<steps;i++){
+    const step = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.15,0.5), woodMat);
+    step.position.set(x, y + i*(FLOOR_HEIGHT/steps)*dir, z - i*(0.4)*dir);
+    step.receiveShadow = true;
+    g.add(step);
+  }
+  // درابزين
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05,1.0,steps*0.4), woodMat);
+  rail.position.set(x+0.75, y+FLOOR_HEIGHT/2*dir, z-steps*0.2*dir);
+  g.add(rail);
+  scene.add(g);
+  // منطقة تفاعل السلم
+  interactables.push({type:'stairs', pos:new THREE.Vector3(x, y+FLOOR_HEIGHT/2*dir, z-steps*0.2*dir), dist:2, dir:dir, msg:dir>0?'صعود للأعلى':'نزول للأسفل'});
+}
+
+function createLockedDrawer(x, y, z){
+  const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.4,0.5), woodMat);
+  drawer.position.set(x, y+0.8, z);
+  scene.add(drawer);
+  interactables.push({type:'drawer', pos:new THREE.Vector3(x,y+0.8,z), dist:2, msg:'درج مقفول...', needsKey:'key_door', item:'lighter'});
+}
+
+function createSecretDoor(x, y, z){
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.2,2.2,0.1), new THREE.MeshStandardMaterial({color:0x1a1a1a}));
+  door.position.set(x, y+1.1, z);
+  scene.add(door);
+  interactables.push({type:'secretDoor', pos:new THREE.Vector3(x,y+1.1,z), dist:2, msg:'باب سري - يحتاج 3 قطع مفتاح', needsPieces:3, isEscape:'secret'});
+}
+
+// وضع الأدوات في المنزل
+function placeItems(){
+  const itemPositions = [
+    {type:'key_attic', room:'granny_bedroom', offset:[0.5,0.7,0.3]},
+    {type:'hammer', room:'kitchen', offset:[-1,0.5,1]},
+    {type:'beartrap', room:'basement_corridor', offset:[0,0.2,2]},
+    {type:'scissors', room:'children_room', offset:[0.5,0.5,-0.5]},
+    {type:'tranquillizer', room:'torture_room', offset:[1,0.5,0]},
+    {type:'lighter', room:'living_room', offset:[2,0.5,1]},
+    {type:'battery', room:'attic', offset:[-1,0.3,1]},
+    {type:'book', room:'granny_bedroom', offset:[-1,0.5,-1]},
+    {type:'alarm', room:'main_hall', offset:[1,0.5,-2]},
+    {type:'gear', room:'generator_room', offset:[0,0.5,0.5]},
+    {type:'car_battery', room:'torture_room', offset:[-1,0.5,1]},
+    {type:'gasoline', room:'generator_room', offset:[1,0.5,-0.5]},
+    {type:'handle', room:'basement_corridor', offset:[1,0.2,-1]},
+    {type:'wood', room:'living_room', offset:[-2,0.3,2]},
+    {type:'nail', room:'kitchen', offset:[2,0.5,-1]},
+    {type:'key_piece1', room:'torture_room', offset:[0,0.5,-1]},
+    {type:'key_piece2', room:'children_room', offset:[-0.5,0.5,0.5]},
+    {type:'key_piece3', room:'attic', offset:[1,0.3,-1]},
+    {type:'key_car', room:'attic', offset:[-2,0.3,0]},
+    {type:'key_basement', room:'bathroom_gf', offset:[0.5,0.5,-0.5]},
+  ];
+
+  itemPositions.forEach(ip => {
+    const room = houseRooms.find(r => r.name === ip.room);
+    if(!room) return;
+    const pos = new THREE.Vector3(
+      room.x + ip.offset[0],
+      room.floorY + ip.offset[1],
+      room.z + ip.offset[2]
+    );
+    createItemPickup(ip.type, pos);
+  });
+}
+
+function createItemPickup(type, pos){
+  const def = ITEMS_DEF[type];
+  if(!def) return;
+  // كرة متوهجة تدل على وجود غرض
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12, 8, 8),
+    new THREE.MeshStandardMaterial({color:0xffaa00, emissive:0xffaa00, emissiveIntensity:0.5})
+  );
+  glow.position.copy(pos);
+  scene.add(glow);
+
+  const itemLight = new THREE.PointLight(0xffaa00, 0.2, 3);
+  itemLight.position.copy(pos);
+  scene.add(itemLight);
+
+  items3D.push({type, pos, mesh:glow, light:itemLight, collected:false});
+}
+
+// ========== بناء المنزل بالكامل ==========
+function buildHouse(){
+  // === الطابق الأرضي (Y=0) ===
+  // الصالة - غرفة المعيشة
+  addWall(-8, 0, 0.25, 8, 0, FLOOR_HEIGHT); // جدار فاصل غربي
+  addWall(8, 0, 0.25, 8, 0, FLOOR_HEIGHT);  // جدار فاصل شرقي
+  addWall(0, -4, 16, 0.25, 0, FLOOR_HEIGHT); // جدار شمالي
+  addWall(0, 4, 16, 0.25, 0, FLOOR_HEIGHT);  // جدار جنوبي
+
+  createRoom('living_room', -5, 0, 6, 7, 0, {tv:true, rocker:true});
+  createRoom('kitchen', 5, 0, 6, 7, 0, {fridge:true, stove:true, lockedDrawer:true});
+  createRoom('bathroom_gf', -5, 0, 4, 3, 0, {bathtub:true, mirror:true});
+  createRoom('main_hall', 0, 0, 4, 7, 0, {frontDoor:true});
+
+  // === الطابق الأول (Y=4) ===
+  addWall(-8, 0, 0.25, 8, 4, FLOOR_HEIGHT);
+  addWall(8, 0, 0.25, 8, 4, FLOOR_HEIGHT);
+  addWall(0, -4, 16, 0.25, 4, FLOOR_HEIGHT);
+  addWall(0, 4, 16, 0.25, 4, FLOOR_HEIGHT);
+
+  createRoom('granny_bedroom', -5, 0, 6, 7, 4, {bed:true, wardrobe:true});
+  createRoom('children_room', 5, 0, 6, 7, 4, {doll:true, smallBed:true});
+
+  // === العلية (Y=8) ===
+  addWall(0, -4, 14, 0.25, 8, 3.5);
+  addWall(0, 4, 14, 0.25, 8, 3.5);
+  addWall(-7, 0, 0.25, 8, 8, 3.5);
+  addWall(7, 0, 0.25, 8, 8, 3.5);
+
+  createRoom('attic', 0, 0, 12, 6, 8, {chest:true, brokenWindow:true});
+
+  // === القبو (Y=-4) ===
+  addWall(0, -4, 16, 0.25, -4, FLOOR_HEIGHT);
+  addWall(0, 4, 16, 0.25, -4, FLOOR_HEIGHT);
+  addWall(-8, 0, 0.25, 8, -4, FLOOR_HEIGHT);
+  addWall(8, 0, 0.25, 8, -4, FLOOR_HEIGHT);
+
+  createRoom('basement_corridor', 0, 0, 4, 7, -4, {secretDoor:true});
+  createRoom('torture_room', -5, 0, 6, 7, -4, {torture:true, cage:true});
+  createRoom('generator_room', 5, 0, 6, 7, -4, {generator:true});
+
+  // سلالم
+  createStairs(3, 0, 3, 1);   // أرضي -> أول
+  createStairs(3, 4, 3, 1);   // أول -> علية
+  createStairs(-3, 0, 3, -1); // أرضي -> قبو
+
+  // وضع الأدوات
+  placeItems();
+
+  // أرضية خارجية
+  addFloor(0, 0, 30, 30, -4.1, new THREE.MeshStandardMaterial({color:0x050505}));
+}
+
+// ========== جراني ==========
+let grannyMesh;
+const grannyWaypoints = [
+  new THREE.Vector3(0, 0, 0),
+  new THREE.Vector3(-5, 0, 0),
+  new THREE.Vector3(5, 0, 0),
+  new THREE.Vector3(0, 4, 0),
+  new THREE.Vector3(-5, 4, 0),
+  new THREE.Vector3(5, 4, 0),
+  new THREE.Vector3(0, 0, -4),
+  new THREE.Vector3(0, -4, 0),
+];
+
+function createGranny(){
+  const g = new THREE.Group();
+
+  // جسم
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3, 0.4, 1.4, 8),
+    new THREE.MeshStandardMaterial({color:0x1a1a1a, roughness:0.9})
+  );
+  body.position.y = 0.9;
+  g.add(body);
+
+  // رأس
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.25, 8, 8),
+    new THREE.MeshStandardMaterial({color:0x8a7a6a, roughness:0.8})
+  );
+  head.position.y = 1.85;
+  g.add(head);
+
+  // عيون حمراء متوهجة
+  const eyeMat = new THREE.MeshStandardMaterial({color:0xff0000, emissive:0xff0000, emissiveIntensity:2});
+  const eye1 = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), eyeMat);
+  eye1.position.set(-0.08, 1.9, -0.2);
+  g.add(eye1);
+  const eye2 = new THREE.Mesh(new THREE.Vector3(0.04, 6, 6), eyeMat);
+  // تصحيح: SphereGeometry
+  const eye2m = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), eyeMat);
+  eye2m.position.set(0.08, 1.9, -0.2);
+  g.add(eye2m);
+
+  // ضوء العيون
+  const eyeLight = new THREE.PointLight(0xff0000, 0.5, 5);
+  eyeLight.position.set(0, 1.9, -0.3);
+  g.add(eyeLight);
+
+  // شعر
+  const hair = new THREE.Mesh(
+    new THREE.SphereGeometry(0.3, 8, 8),
+    new THREE.MeshStandardMaterial({color:0x222222, roughness:1})
+  );
+  hair.position.y = 2.0;
+  g.add(hair);
+
+  // أذرع
+  for(let side of [-1,1]){
+    const arm = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.05, 1.0, 6),
+      new THREE.MeshStandardMaterial({color:0x8a7a6a})
+    );
+    arm.position.set(side*0.4, 1.0, 0);
+    arm.rotation.z = side * 0.3;
+    g.add(arm);
+  }
+
+  g.position.set(0, 0, 0);
+  scene.add(g);
+  grannyMesh = g;
+
+  granny = {
+    mesh: g,
+    pos: new THREE.Vector3(-5, 0, 0),
+    state: 'patrol',
+    speed: GRANNY_PATROL_SPEED,
+    patrolIndex: 0,
+    alertPos: null,
+    searchTimer: 0,
+    stunned: 0,
+    angry: false,
+    catchCooldown: 0,
+  };
+}
+
+function updateGranny(dt){
+  if(!granny || granny.stunned > 0){
+    if(granny) granny.stunned -= dt;
+    return;
+  }
+
+  const grannyPos = granny.pos;
+  const playerPos = camera.position.clone();
+  playerPos.y = grannyPos.y;
+  const distToPlayer = grannyPos.distanceTo(playerPos);
+
+  // سرعة جراني حسب اليوم
+  let baseSpeed = granny.angry ? GRANNY_CHASE_SPEED * 1.3 : GRANNY_CHASE_SPEED;
+  baseSpeed += (day - 1) * 0.5;
+
+  // سماع الأصوات
+  const playerMoving = Object.values(keys).some(v=>v) && (keys['KeyW']||keys['KeyS']||keys['KeyA']||keys['KeyD']);
+  const playerRunning = keys['ShiftLeft'] && playerMoving;
+  const noiseLevel = playerRunning ? 2 : (playerMoving && walkSoundOn ? 1 : 0);
+
+  if(noiseLevel > 0 && distToPlayer < GRANNY_HEAR_RANGE * noiseLevel && granny.state === 'patrol'){
+    granny.state = 'alert';
+    granny.alertPos = playerPos.clone();
+    granny.searchTimer = 5;
+    sound.grannyGrowl();
+    showMessage('جراني سمعتك!');
+  }
+
+  // رؤية اللاعب
+  if(distToPlayer < GRANNY_SEE_RANGE && flashlightOn && granny.state !== 'chase'){
+    granny.state = 'chase';
+    sound.grannyGrowl();
+    showMessage('جراني شافتك!!');
+  }
+
+  // تحديث الحالة
+  switch(granny.state){
+    case 'patrol':
+      granny.speed = GRANNY_PATROL_SPEED + (day-1)*0.3;
+      const target = grannyWaypoints[granny.patrolIndex];
+      const dir = target.clone().sub(grannyPos);
+      if(dir.length() < 1){
+        granny.patrolIndex = (granny.patrolIndex + 1) % grannyWaypoints.length;
+      } else {
+        dir.normalize().multiplyScalar(granny.speed * dt);
+        grannyPos.add(dir);
+      }
+      break;
+
+    case 'alert':
+      granny.speed = baseSpeed * 0.7;
+      if(granny.alertPos){
+        const dir = granny.alertPos.clone().sub(grannyPos);
+        if(dir.length() < 1){
+          granny.searchTimer -= dt;
+          if(granny.searchTimer <= 0){
+            granny.state = 'patrol';
+            granny.alertPos = null;
+          }
+        } else {
+          dir.normalize().multiplyScalar(granny.speed * dt);
+          grannyPos.add(dir);
+        }
+      }
+      break;
+
+    case 'chase':
+      granny.speed = baseSpeed;
+      const chaseDir = playerPos.clone().sub(grannyPos);
+      if(chaseDir.length() > 0.5){
+        chaseDir.normalize().multiplyScalar(granny.speed * dt);
+        grannyPos.add(chaseDir);
+      }
+      // الإمساك باللاعب
+      if(distToPlayer < GRANNY_CATCH_DIST && granny.catchCooldown <= 0){
+        caughtByGranny();
+        granny.catchCooldown = 3;
+      }
+      // فقدان اللاعب
+      if(distToPlayer > GRANNY_SEE_RANGE * 2){
+        granny.state = 'alert';
+        granny.alertPos = playerPos.clone();
+        granny.searchTimer = 8;
+      }
+      break;
+  }
+
+  if(granny.catchCooldown > 0) granny.catchCooldown -= dt;
+
+  // تحديث الموقع
+  granny.mesh.position.set(grannyPos.x, grannyPos.y, grannyPos.z);
+  // النظر نحو اللاعب
+  if(granny.state === 'chase'){
+    const lookDir = playerPos.clone().sub(grannyPos);
+    if(lookDir.length() > 0.1){
+      granny.mesh.lookAt(playerPos.x, grannyPos.y, playerPos.z);
+    }
+  }
+
+  // تأثير الخوف
+  if(distToPlayer < 8){
+    fearLevel = Math.min(1, 1 - distToPlayer/8);
+    document.getElementById('fearOverlay').style.opacity = fearLevel * 0.6;
+    // نبضات قلب
+    if(distToPlayer < 5 && Math.random() < 0.02){
+      sound.heartbeat(1 + fearLevel);
+    }
+  } else {
+    fearLevel = Math.max(0, fearLevel - dt * 0.5);
+    document.getElementById('fearOverlay').style.opacity = fearLevel * 0.3;
+  }
+}
+
+function caughtByGranny(){
+  if(dead || escaped) return;
+  dead = true;
+  sound.scarySting();
+  // جيم أوفر
+  document.getElementById('gameOver').style.display = 'flex';
+  document.exitPointerLock();
+}
+
+// ========== اللاعب ==========
+function updatePlayer(dt){
+  if(!gameRunning || dead || escaped) return;
+
+  const speed = isSprinting ? SPRINT_SPEED : (isCrouching ? CROUCH_SPEED : WALK_SPEED);
+  const dir = new THREE.Vector3();
+
+  if(keys['KeyW']) dir.z -= 1;
+  if(keys['KeyS']) dir.z += 1;
+  if(keys['KeyA']) dir.x -= 1;
+  if(keys['KeyD']) dir.x += 1;
+
+  if(dir.length() > 0){
+    dir.normalize();
+    // تطبيق دوران الكاميرا
+    const euler = new THREE.Euler(0, mouseY, 0, 'YXZ');
+    dir.applyEuler(euler);
+    dir.multiplyScalar(speed * dt);
+
+    const newPos = camera.position.clone().add(dir);
+    // فحص التصادم
+    if(!checkCollision(newPos)){
+      camera.position.copy(newPos);
+    } else {
+      // محاولة الانزلاق
+      const slideX = camera.position.clone();
+      slideX.x += dir.x;
+      if(!checkCollision(slideX)) camera.position.x = slideX.x;
+
+      const slideZ = camera.position.clone();
+      slideZ.z += dir.z;
+      if(!checkCollision(slideZ)) camera.position.z = slideZ.z;
+    }
+
+    // أصوات المشي
+    if(walkSoundOn && isGrounded){
+      if(Math.random() < (isSprinting ? 0.15 : 0.07)){
+        sound.footstep();
+      }
+    }
+  }
+
+  // الجري والطاقة
+  isSprinting = keys['ShiftLeft'] && stamina > 0 && dir.length() > 0;
+  if(isSprinting){
+    stamina = Math.max(0, stamina - 20 * dt);
+  } else {
+    stamina = Math.min(100, stamina + 10 * dt);
+  }
+  document.getElementById('staminaFill').style.width = stamina + '%';
+
+  // الانحناء
+  isCrouching = !!keys['ControlLeft'];
+  const targetH = isCrouching ? CROUCH_HEIGHT : PLAYER_HEIGHT;
+  camera.position.y += (targetH - (camera.position.y % FLOOR_HEIGHT)) * 0.1;
+
+  // القفز
+  if(keys['Space'] && isGrounded){
+    playerVelY = JUMP_FORCE;
+    isGrounded = false;
+  }
+  playerVelY += GRAVITY * dt;
+  camera.position.y += playerVelY * dt;
+
+  // الجاذبية - الأرضية
+  const floorY = getCurrentFloorY();
+  if(camera.position.y < floorY + PLAYER_HEIGHT){
+    camera.position.y = floorY + PLAYER_HEIGHT;
+    playerVelY = 0;
+    isGrounded = true;
+  }
+
+  // الكشاف
+  flashlight.visible = flashlightOn;
+  if(flashlightOn){
+    batteryLife = Math.max(0, batteryLife - 2 * dt);
+    if(batteryLife <= 0){
+      flashlightOn = false;
+      flashlight.visible = false;
+    }
+    // وميض عند ضعف البطارية
+    if(batteryLife < 20 && Math.random() < 0.05){
+      flashlight.intensity = Math.random() * 2;
+    } else {
+      flashlight.intensity = 2;
+    }
+  }
+  document.getElementById('batteryFill').style.width = batteryLife + '%';
+  document.getElementById('flashlightEffect').style.opacity = flashlightOn ? '1' : '0';
+
+  // تحديث الكشاف
+  const flashDir = new THREE.Vector3(0,0,-1);
+  flashDir.applyQuaternion(camera.quaternion);
+  flashlight.target.position.copy(camera.position).add(flashDir.multiplyScalar(10));
+
+  // التفاعل
+  checkInteraction();
+
+  // نظام الخوف والهلاوس
+  hallucinationTimer += dt;
+  if(hallucinationTimer > 30 && batteryLife < 10 && Math.random() < 0.001){
+    triggerHallucination();
+    hallucinationTimer = 0;
+  }
+
+  // تحديث اليوم
+  dayTimer += dt;
+  if(dayTimer >= DAY_DURATION){
+    dayTimer = 0;
+    day++;
+    if(day > 4){
+      caughtByGranny(); // انتهى الوقت
+    }
+    document.getElementById('dayCounter').textContent = `DAY ${day} / 4`;
+    showMessage(`اليوم ${day} - جراني أصبحت أسرع!`);
+    granny.angry = true;
+  }
+
+  // المولد
+  if(generatorOn){
+    generatorTimer -= dt;
+    if(generatorTimer <= 0){
+      generatorOn = false;
+      scene.fog = new THREE.FogExp2(0x000000, 0.06);
+      granny.angry = true;
+      showMessage('انطفأ المولد! جراني تعصبت!');
+    }
+  }
+
+  // حفظ تلقائي
+  autoSaveTimer += dt;
+  if(autoSaveTimer > 30){
+    autoSaveTimer = 0;
+    saveGame();
+  }
+
+  // تحريك الأدوات
+  items3D.forEach(item => {
+    if(!item.collected && item.mesh){
+      item.mesh.rotation.y += dt * 2;
+      item.mesh.position.y = item.pos.y + Math.sin(Date.now()*0.003)*0.1;
+    }
+  });
+
+  // تحريك الكرسي الهزاز
+  const rocker = interactables.find(i => i.type === 'rocker');
+  if(rocker && rocker.obj){
+    rocker.obj.rotation.z = Math.sin(Date.now()*0.002) * 0.1;
+  }
+
+  // تحريك الدمية
+  const doll = interactables.find(i => i.type === 'doll');
+  if(doll && doll.obj){
+    doll.obj.rotation.y = Math.atan2(
+      camera.position.x - doll.pos.x,
+      camera.position.z - doll.pos.z
+    );
+  }
+
+  // المرآة
+  mirrors.forEach(m => {
+    const dist = camera.position.distanceTo(m.pos);
+    if(dist < 3 && Math.random() < 0.005){
+      triggerMirrorScare();
+    }
+  });
+}
+
+function getCurrentFloorY(){
+  const y = camera.position.y;
+  if(y < -2) return -4;
+  if(y < 2) return 0;
+  if(y < 6) return 4;
+  return 8;
+}
+
+function checkCollision(pos){
+  for(const w of walls){
+    if(pos.x + PLAYER_RADIUS > w.minX && pos.x - PLAYER_RADIUS < w.maxX &&
+       pos.z + PLAYER_RADIUS > w.minZ && pos.z - PLAYER_RADIUS < w.maxZ &&
+       pos.y > w.minY && pos.y < w.maxY){
+      return true;
+    }
+  }
+  return false;
+}
+
+// ========== التفاعل ==========
+let nearestInteractable = null;
+
+function checkInteraction(){
+  const camDir = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+  let minDist = Infinity;
+  nearestInteractable = null;
+
+  interactables.forEach(inter => {
+    const dist = camera.position.distanceTo(inter.pos);
+    if(dist < 3 && dist < minDist){
+      // فحص إذا كان اللاعب ينظر نحو الغرض
+      const toInter = inter.pos.clone().sub(camera.position).normalize();
+      const dot = camDir.dot(toInter);
+      if(dot > 0.5){
+        minDist = dist;
+        nearestInteractable = inter;
+      }
+    }
+  });
+
+  const prompt = document.getElementById('interactPrompt');
+  if(nearestInteractable){
+    prompt.textContent = `[E] ${nearestInteractable.msg}`;
+    prompt.style.opacity = '1';
+  } else {
+    prompt.style.opacity = '0';
+  }
+}
+
+function interact(){
+  if(!nearestInteractable) return;
+  const inter = nearestInteractable;
+
+  switch(inter.type){
+    case 'fridge':
+      if(inter.item && Math.random() < (inter.itemProb||1)){
+        addToInventory(inter.item);
+        inter.item = null;
+        inter.msg = 'الثلاجة فارغة الآن...';
+      }
+      sound.doorCreak();
+      break;
+
+    case 'bed':
+      if(inter.item && Math.random() < (inter.itemProb||1)){
+        addToInventory(inter.item);
+        inter.item = null;
+        inter.msg = 'لا شيء آخر هنا';
+      }
+      break;
+
+    case 'wardrobe':
+      if(inter.canHide){
+        showMessage('مختبئ في الدولاب!');
+        // جراني تفقد مكان آخر
+        if(granny.state === 'chase'){
+          granny.state = 'alert';
+          granny.alertPos = granny.pos.clone().add(new THREE.Vector3(Math.random()*10-5, 0, Math.random()*10-5));
+          granny.searchTimer = 5;
+        }
+      }
+      break;
+
+    case 'chest':
+      if(inter.needsKey && hasItem(inter.needsKey)){
+        removeFromInventory(inter.needsKey);
+        addToInventory(inter.item);
+        inter.needsKey = null;
+        inter.msg = 'فتحت الصندوق!';
+      } else if(inter.needsKey){
+        showMessage('تحتاج مفتاح العلية!');
+      }
+      break;
+
+    case 'generator':
+      if(inter.canActivate && !generatorOn){
+        generatorOn = true;
+        generatorTimer = 10;
+        scene.fog = new THREE.FogExp2(0x050505, 0.03);
+        sound.generatorStart();
+        showMessage('المولد شغال! 10 ثواني من النور!');
+        // إضاءة مؤقتة
+        const genLight = new THREE.PointLight(0xffffaa, 1, 20);
+        genLight.position.set(inter.pos.x, inter.pos.y+2, inter.pos.z);
+        scene.add(genLight);
+        setTimeout(()=>{
+          scene.remove(genLight);
+          if(generatorOn){
+            generatorOn = false;
+            scene.fog = new THREE.FogExp2(0x000000, 0.06);
+            granny.angry = true;
+            showMessage('انطفأ المولد!');
+          }
+        }, 10000);
+      }
+      break;
+
+    case 'frontDoor':
+      if(hasItem('key_door')){
+        removeFromInventory('key_door');
+        doorLocks--;
+        inter.msg = `الباب الرئيسي - ${doorLocks} أقفال متبقية`;
+        showMessage(`فتحت قفل! بقي ${doorLocks}`);
+        sound.doorCreak();
+        if(doorLocks <= 0){
+          winGame('door');
+        }
+      } else {
+        showMessage('تحتاج مفتاح الباب!');
+      }
+      break;
+
+    case 'brokenWindow':
+      winGame('window');
+      break;
+
+    case 'secretDoor':
+      const pieces = inventory.filter(i => i && i.startsWith('key_piece')).length;
+      if(pieces >= 3){
+        // إزالة القطع
+        let removed = 0;
+        inventory = inventory.filter(i => {
+          if(i && i.startsWith('key_piece') && removed < 3){
+            removed++;
+            return false;
+          }
+          return true;
+        });
+        winGame('secret');
+      } else {
+        showMessage(`تحتاج ${3-pieces} قطع مفتاح أخرى`);
+      }
+      break;
+
+    case 'drawer':
+      if(inter.needsKey && hasItem(inter.needsKey)){
+        removeFromInventory(inter.needsKey);
+        addToInventory(inter.item);
+        inter.needsKey = null;
+        inter.msg = 'فتحت الدرج!';
+      } else if(inter.needsKey){
+        showMessage('الدرج مقفول!');
+      }
+      break;
+
+    default:
+      sound.doorCreak();
+      break;
+  }
+}
+
+// ========== المخزون ==========
+function addToInventory(type){
+  if(inventory.length >= MAX_INV){
+    showMessage('المخزون ممتلئ!');
+    return false;
+  }
+  inventory.push(type);
+  sound.itemPickup();
+  showMessage(`التقطت: ${ITEMS_DEF[type]?.name || type}`);
+
+  // إزالة من العالم
+  const item3d = items3D.find(i => i.type === type && !i.collected);
+  if(item3d){
+    item3d.collected = true;
+    scene.remove(item3d.mesh);
+    if(item3d.light) scene.remove(item3d.light);
+  }
+  updateInventoryUI();
+  return true;
+}
+
+function removeFromInventory(type){
+  const idx = inventory.indexOf(type);
+  if(idx >= 0) inventory.splice(idx, 1);
+  updateInventoryUI();
+}
+
+function hasItem(type){
+  return inventory.includes(type);
+}
+
+function updateInventoryUI(){
+  const grid = document.getElementById('invGrid');
+  grid.innerHTML = '';
+  for(let i = 0; i < MAX_INV; i++){
+    const slot = document.createElement('div');
+    slot.className = 'inv-slot';
+    if(inventory[i]){
+      const def = ITEMS_DEF[inventory[i]];
+      slot.innerHTML = `<div class="item-icon">${def.icon}</div><div class="item-name">${def.name}</div>`;
+      slot.onclick = () => {
+        heldItem = inventory[i];
+        showMessage(`استخدمت: ${def.name}`);
+        useItem(inventory[i], i);
+      };
+    } else {
+      slot.innerHTML = '<div style="color:#333;">-</div>';
+    }
+    grid.appendChild(slot);
+  }
+}
+
+function useItem(type, idx){
+  switch(type){
+    case 'battery':
+      batteryLife = Math.min(100, batteryLife + 50);
+      removeFromInventory(type);
+      showMessage('شحنت الكشاف!');
+      break;
+    case 'lighter':
+      flashlightOn = true;
+      flashlight.intensity = 0.5;
+      setTimeout(()=>{ if(flashlightOn) flashlight.intensity = 2; }, 3000);
+      showMessage('الولاعة شغالة 3 ثواني!');
+      break;
+    case 'book':
+      if(granny.state === 'chase'){
+        granny.state = 'alert';
+        granny.alertPos = granny.pos.clone().add(new THREE.Vector3(Math.random()*10-5, 0, Math.random()*10-5));
+        granny.searchTimer = 8;
+        showMessage('رميت الكتاب! جراني انشتتت!');
+      }
+      removeFromInventory(type);
+      break;
+    case 'alarm':
+      const alarmPos = camera.position.clone().add(new THREE.Vector3(Math.random()*6-3, 0, Math.random()*6-3));
+      granny.state = 'alert';
+      granny.alertPos = alarmPos;
+      granny.searchTimer = 10;
+      showMessage('جهاز الإنذار يصرف جراني!');
+      removeFromInventory(type);
+      break;
+    case 'hammer':
+      if(granny.pos.distanceTo(camera.position) < 2){
+        granny.stunned = 5;
+        showMessage('ضربت جراني بالمطرقة!');
+        sound.scarySting();
+      } else {
+        showMessage('جراني بعيدة عنك!');
+      }
+      break;
+    case 'tranquillizer':
+      if(tranquillizerAmmo > 0){
+        tranquillizerAmmo--;
+        if(granny.pos.distanceTo(camera.position) < 10){
+          granny.stunned = 15;
+          showMessage('جراني تخدرت! 15 ثانية!');
+          sound.scarySting();
+        }
+        if(tranquillizerAmmo <= 0){
+          removeFromInventory(type);
+        }
+      }
+      break;
+    case 'beartrap':
+      traps.push({pos: camera.position.clone(), active: true});
+      removeFromInventory(type);
+      showMessage('وضعت مصيدة!');
+      break;
+    case 'molotov':
+      if(granny.pos.distanceTo(camera.position) < 8){
+        granny.stunned = 5;
+        granny.state = 'patrol';
+        showMessage('رميت مولوتوف! جراني ابتعدت!');
+        sound.scarySting();
+      }
+      removeFromInventory(type);
+      break;
+    case 'barricade':
+      showMessage('سدّيت الباب القريب!');
+      removeFromInventory(type);
+      break;
+  }
+}
+
+function craft(){
+  const hasWood = inventory.includes('wood');
+  const hasNail = inventory.includes('nail');
+  const hasGas = inventory.includes('gasoline');
+  const hasLighter = inventory.includes('lighter');
+
+  if(hasWood && hasNail){
+    removeFromInventory('wood');
+    removeFromInventory('nail');
+    addToInventory('barricade');
+    showMessage('صنعت سدادة!');
+    return;
+  }
+  if(hasGas && hasLighter){
+    removeFromInventory('gasoline');
+    // لا نزيل الولاعة
+    addToInventory('molotov');
+    showMessage('صنعت مولوتوف!');
+    return;
+  }
+  showMessage('لا يوجد وصفة تصنيع متاحة!');
+}
+
+// ========== الفوز والخسارة ==========
+function winGame(method){
+  if(escaped) return;
+  escaped = true;
+  const msgs = {
+    door: 'هربت من الباب الرئيسي!',
+    window: 'هربت من الشباك المكسور!',
+    secret: 'هربت من الباب السري!',
+    car: 'هربت بالسيارة!'
+  };
+  document.getElementById('winMsg').textContent = msgs[method] || 'هربت!';
+  document.getElementById('winScreen').style.display = 'flex';
+  document.exitPointerLock();
+}
+
+// ========== تأثيرات الرعب ==========
+function triggerHallucination(){
+  showMessage('...هل رأيت ذلك؟');
+  // وميض أحمر
+  document.getElementById('fearOverlay').style.opacity = '0.8';
+  setTimeout(()=>{
+    document.getElementById('fearOverlay').style.opacity = '0';
+  }, 200);
+  sound.playTone(200, 0.3, 'sawtooth', 0.15);
+}
+
+function triggerMirrorScare(){
+  // جراني ورائك!
+  sound.scarySting();
+  document.getElementById('grannyWarning').textContent = 'خلفك!';
+  document.getElementById('grannyWarning').style.opacity = '1';
+  setTimeout(()=>{
+    document.getElementById('grannyWarning').style.opacity = '0';
+  }, 1500);
+  fearLevel = Math.min(1, fearLevel + 0.3);
+}
+
+function triggerJumpScare(){
+  if(jumpScareActive) return;
+  jumpScareActive = true;
+  sound.scarySting();
+  sound.grannyGrowl();
+  document.getElementById('jumpScare').style.display = 'flex';
+  document.getElementById('fearOverlay').style.opacity = '1';
+  setTimeout(()=>{
+    document.getElementById('jumpScare').style.display = 'none';
+    jumpScareActive = false;
+    document.getElementById('fearOverlay').style.opacity = '0';
+  }, 800);
+}
+
+function showMessage(msg){
+  const box = document.getElementById('messageBox');
+  box.textContent = msg;
+  box.style.opacity = '1';
+  messageTimer = 3;
+}
+
+// ========== الحفظ ==========
+function saveGame(){
+  const data = {
+    day, dayTimer, batteryLife, inventory, doorLocks,
+    playerPos: {x:camera.position.x, y:camera.position.y, z:camera.position.z},
+    grannyPos: {x:granny.pos.x, y:granny.pos.y, z:granny.pos.z},
+    generatorOn, tranquillizerAmmo
+  };
+  try{
+    localStorage.setItem('granny_save', JSON.stringify(data));
+  }catch(e){}
+}
+
+function loadGame(){
+  try{
+    const data = JSON.parse(localStorage.getItem('granny_save'));
+    if(data){
+      day = data.day || 1;
+      dayTimer = data.dayTimer || 0;
+      batteryLife = data.batteryLife || 100;
+      inventory = data.inventory || [];
+      doorLocks = data.doorLocks || 5;
+      if(data.playerPos){
+        camera.position.set(data.playerPos.x, data.playerPos.y, data.playerPos.z);
+      }
+      if(data.grannyPos && granny){
+        granny.pos.set(data.grannyPos.x, data.grannyPos.y, data.grannyPos.z);
+      }
+      generatorOn = data.generatorOn || false;
+      tranquillizerAmmo = data.tranquillizerAmmo || 2;
+      document.getElementById('dayCounter').textContent = `DAY ${day} / 4`;
+      updateInventoryUI();
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+// ========== التحكم ==========
+function initControls(){
+  document.addEventListener('keydown', e => {
+    keys[e.code] = true;
+
+    if(e.code === 'KeyF'){
+      flashlightOn = !flashlightOn;
+      if(flashlightOn && batteryLife <= 0) flashlightOn = false;
+    }
+    if(e.code === 'KeyR'){
+      if(hasItem('battery')){
+        removeFromInventory('battery');
+        batteryLife = Math.min(100, batteryLife + 50);
+        showMessage('غيّرت البطارية!');
+      }
+    }
+    if(e.code === 'KeyE'){
+      interact();
+    }
+    if(e.code === 'KeyQ'){
+      if(inventory.length > 0){
+        useItem(inventory[0], 0);
+      }
+    }
+    if(e.code === 'Tab'){
+      e.preventDefault();
+      inventoryOpen = !inventoryOpen;
+      document.getElementById('inventoryPanel').style.display = inventoryOpen ? 'block' : 'none';
+      updateInventoryUI();
+    }
+    if(e.code === 'KeyV'){
+      walkSoundOn = !walkSoundOn;
+      showMessage(walkSoundOn ? 'صوت المشي: تشغيل' : 'صوت المشي: إيقاف');
+    }
+  });
+
+  document.addEventListener('keyup', e => {
+    keys[e.code] = false;
+  });
+
+  document.addEventListener('mousemove', e => {
+    if(!isLocked) return;
+    mouseY -= e.movementX * 0.002;
+    mouseX -= e.movementY * 0.002;
+    mouseX = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, mouseX));
+    camera.rotation.order = 'YXZ';
+    camera.rotation.x = mouseX;
+    camera.rotation.y = mouseY;
+  });
+
+  renderer.domElement.addEventListener('click', () => {
+    if(gameRunning && !dead && !escaped){
+      renderer.domElement.requestPointerLock();
+    }
+  });
+
+  document.addEventListener('pointerlockchange', () => {
+    isLocked = !!document.pointerLockElement;
+  });
+
+  document.getElementById('craftBtn').addEventListener('click', craft);
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+}
+
+// ========== جسيمات الغبار ==========
+let dustParticles;
+function createDustParticles(){
+  const count = 200;
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  for(let i=0;i<count;i++){
+    positions[i*3] = (Math.random()-0.5)*20;
+    positions[i*3+1] = Math.random()*4;
+    positions[i*3+2] = (Math.random()-0.5)*20;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({color:0x888888, size:0.03, transparent:true, opacity:0.3});
+  dustParticles = new THREE.Points(geo, mat);
+  scene.add(dustParticles);
+}
+
+function updateDust(dt){
+  if(!dustParticles) return;
+  const pos = dustParticles.geometry.attributes.position.array;
+  for(let i=0;i<pos.length;i+=3){
+    pos[i+1] -= dt * 0.1;
+    if(pos[i+1] < 0) pos[i+1] = 4;
+    pos[i] += Math.sin(Date.now()*0.001+i)*0.002;
+  }
+  dustParticles.geometry.attributes.position.needsUpdate = true;
+}
+
+// ========== مطر على الشبابيك ==========
+let rainParticles;
+function createRain(){
+  const count = 500;
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  for(let i=0;i<count;i++){
+    positions[i*3] = (Math.random()-0.5)*30;
+    positions[i*3+1] = Math.random()*12;
+    positions[i*3+2] = (Math.random()-0.5)*30;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({color:0x4466aa, size:0.05, transparent:true, opacity:0.2});
+  rainParticles = new THREE.Points(geo, mat);
+  scene.add(rainParticles);
+}
+
+function updateRain(dt){
+  if(!rainParticles) return;
+  const pos = rainParticles.geometry.attributes.position.array;
+  for(let i=0;i<pos.length;i+=3){
+    pos[i+1] -= dt * 8;
+    if(pos[i+1] < -4) pos[i+1] = 12;
+  }
+  rainParticles.geometry.attributes.position.needsUpdate = true;
+}
+
+// ========== حلقة اللعبة ==========
+function gameLoop(){
+  requestAnimationFrame(gameLoop);
+  if(!gameRunning) return;
+
+  const dt = Math.min(clock.getDelta(), 0.1);
+
+  updatePlayer(dt);
+  updateGranny(dt);
+  updateDust(dt);
+  updateRain(dt);
+
+  // فحص الفخاخ
+  traps.forEach(trap => {
+    if(trap.active && granny.pos.distanceTo(trap.pos) < 1){
+      granny.stunned = 8;
+      trap.active = false;
+      showMessage('جراني وقعت في المصيدة!');
+    }
+  });
+
+  // رسائل مؤقتة
+  if(messageTimer > 0){
+    messageTimer -= dt;
+    if(messageTimer <= 0){
+      document.getElementById('messageBox').style.opacity = '0';
+    }
+  }
+
+  // صوت البيئة
+  if(Math.random() < 0.001){
+    sound.ambientHum();
+  }
+  // صوت طرق
+  if(Math.random() < 0.0005){
+    sound.playTone(150 + Math.random()*100, 0.5, 'sine', 0.04);
+  }
+
+  // نبضات القلب
+  if(fearLevel > 0.5 && Math.random() < 0.01){
+    sound.heartbeat(1 + fearLevel);
+  }
+
+  renderer.render(scene, camera);
+}
+
+// ========== بدء اللعبة ==========
+function startGame(){
+  sound.init();
+  initScene();
+  buildHouse();
+  createGranny();
+  createDustParticles();
+  createRain();
+  initControls();
+
+  // محاولة تحميل الحفظ
+  const hasSave = loadGame();
+
+  // وضع اللاعب في الصالة
+  if(!hasSave){
+    camera.position.set(0, PLAYER_HEIGHT, 0);
+  }
+
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  gameRunning = true;
+
+  renderer.domElement.requestPointerLock();
+
+  // رسالة ترحيب
+  setTimeout(()=>{
+    showMessage('أنت في بيت جراني... اهرب قبل أن تمسك!');
+  }, 1000);
+
+  gameLoop();
+}
+
+// أزرار البداية
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('retryBtn').addEventListener('click', () => {
+  localStorage.removeItem('granny_save');
+  location.reload();
+});
+document.getElementById('retryBtn2').addEventListener('click', () => {
+  localStorage.removeItem('granny_save');
+  location.reload();
+});
+
+// ========== ضوء شموع في الغرف ==========
+function addCandleLight(x, y, z, color=0xff6600, intensity=0.3){
+  const light = new THREE.PointLight(color, intensity, 4);
+  light.position.set(x, y, z);
+  scene.add(light);
+  // وميض الشمعة
+  const flicker = () => {
+    if(!gameRunning) return;
+    light.intensity = intensity * (0.5 + Math.random() * 0.5);
+    setTimeout(flicker, 100 + Math.random() * 200);
+  };
+  setTimeout(flicker, 1000);
+}
+
+// إضافة شموع بعد بناء المنزل
+function addAtmosphericLights(){
+  addCandleLight(-5, 1.5, 0, 0xff4400, 0.2);   // غرفة المعيشة
+  addCandleLight(5, 1.5, 0, 0xff3300, 0.15);    // المطبخ
+  addCandleLight(-5, 5.5, 0, 0xff2200, 0.1);    // غرفة جراني
+  addCandleLight(0, -2.5, 0, 0xff1100, 0.08);   // القبو
+}
+
+// تأخير إضافة الأضواء
+const origBuildHouse = buildHouse;
+buildHouse = function(){
+  origBuildHouse();
+  addAtmosphericLights();
+};
+
+</script>
+</body>
+</html>
